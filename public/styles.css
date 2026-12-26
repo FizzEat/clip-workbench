@@ -281,6 +281,41 @@ body {
   color: var(--text-primary);
 }
 
+.btn-github {
+  background: var(--bg-elevated);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+.btn-github:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.demo-banner {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 5px 14px;
+  background: oklch(21% 0.014 45);
+  border-bottom: 1px solid oklch(34% 0.03 45);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.demo-banner a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.demo-banner a:hover {
+  text-decoration: underline;
+}
+
 /* 实时任务横幅 */
 .task-banner {
   flex-shrink: 0;

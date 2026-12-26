@@ -24,9 +24,11 @@ fs.mkdirSync(EXPORTS_DIR, { recursive: true });
 
 const HOST = process.env.HOST || '0.0.0.0';
 const PORT = Number(process.env.PORT || 3890);
-const MAX_PROJECTS = Number(process.env.MAX_PROJECTS || 12);
-const MAX_UPLOAD_BYTES = Number(process.env.MAX_UPLOAD_MB || 500) * 1024 * 1024;
+const DEMO_MODE = process.env.DEMO_MODE === 'true';
+const MAX_PROJECTS = Number(process.env.MAX_PROJECTS || (DEMO_MODE ? 6 : 12));
+const MAX_UPLOAD_BYTES = Number(process.env.MAX_UPLOAD_MB || (DEMO_MODE ? 80 : 500)) * 1024 * 1024;
 const MAX_CONCURRENT_TASKS = Number(process.env.MAX_CONCURRENT_TASKS || 2);
+const GITHUB_REPO_URL = process.env.GITHUB_REPO_URL || 'https://github.com/FizzEat/clip-workbench';
 
 // 内存任务表（存储导入/分析/导出任务的实时进度与结果）
 const tasks = new Map();
@@ -276,9 +278,16 @@ const server = http.createServer(async (req, res) => {
     const urlObj = new URL(req.url, `http://127.0.0.1:${PORT}`);
     const pathname = urlObj.pathname;
 
-    // 0. 健康检查（供云平台存活探针使用）
+    // 0. 健康检查与运行模式配置
     if (req.method === 'GET' && pathname === '/api/health') {
-      return sendJson(res, 200, { ok: true, runningTasks: countRunningTasks() });
+      return sendJson(res, 200, { ok: true, runningTasks: countRunningTasks(), demoMode: DEMO_MODE });
+    }
+    if (req.method === 'GET' && pathname === '/api/config') {
+      return sendJson(res, 200, {
+        demoMode: DEMO_MODE,
+        maxUploadMb: Math.round(MAX_UPLOAD_BYTES / 1024 / 1024),
+        githubUrl: GITHUB_REPO_URL,
+      });
     }
 
     // 1. 项目列表
@@ -350,7 +359,11 @@ const server = http.createServer(async (req, res) => {
       }
       const contentLen = Number(req.headers['content-length'] || 0);
       if (contentLen > MAX_UPLOAD_BYTES) {
-        return sendJson(res, 413, { error: `上传文件不能超过 ${Math.round(MAX_UPLOAD_BYTES / 1024 / 1024)}MB` });
+        const limitMb = Math.round(MAX_UPLOAD_BYTES / 1024 / 1024);
+        const hint = DEMO_MODE
+          ? `当前为公网体验站（单文件限 ${limitMb}MB），去 GitHub 本地部署即可解锁无限制满血版`
+          : `上传文件不能超过 ${limitMb}MB`;
+        return sendJson(res, 413, { error: hint });
       }
       const rawName = decodeURIComponent(req.headers['x-file-name'] || 'local-video.mp4');
       const ext = path.extname(rawName).toLowerCase() || '.mp4';

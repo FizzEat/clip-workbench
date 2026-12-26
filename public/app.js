@@ -880,8 +880,25 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// 启动时加载已有历史项目
+// 启动时加载运行配置与已有历史项目
 (async function init() {
+  try {
+    const cfgRes = await fetch('/api/config');
+    if (cfgRes.ok) {
+      const cfg = await cfgRes.json();
+      const ghLink = document.getElementById('githubStarLink');
+      const demoBanner = document.getElementById('demoBanner');
+      if (ghLink && cfg.githubUrl) ghLink.href = cfg.githubUrl;
+      if (demoBanner && cfg.demoMode) {
+        demoBanner.classList.remove('hidden');
+        const link = demoBanner.querySelector('a');
+        if (link && cfg.githubUrl) link.href = cfg.githubUrl;
+      }
+    }
+  } catch {
+    // 忽略配置获取异常
+  }
+
   await refreshProjects();
   if (state.projects.length > 0) {
     await loadProject(state.projects[0].id);

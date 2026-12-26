@@ -42,6 +42,16 @@
       </div>
 
       <div class="topbar-summary">
+        <a
+          id="githubStarLink"
+          class="btn btn-github"
+          href="https://github.com/FizzEat/clip-workbench"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="开源免费 · 本地部署解锁无限制满血版"
+        >
+          ★ GitHub 开源
+        </a>
         <div class="duration-pill" id="durationPill" title="已选片段总时长 / 目标 60 秒">
           <span class="duration-dot"></span>
           <span class="mono" id="totalDurationText">00.0s / 60s</span>
@@ -51,6 +61,14 @@
         </button>
       </div>
     </header>
+
+    <!-- 公网体验站轻量引导条（仅 DEMO_MODE=true 时显示） -->
+    <div id="demoBanner" class="demo-banner hidden">
+      <span>当前为公网在线体验站（支持演示素材与 80MB 内视频体验）</span>
+      <a href="https://github.com/FizzEat/clip-workbench" target="_blank" rel="noopener noreferrer">
+        前往 GitHub 本地部署无限制满血版 →
+      </a>
+    </div>
 
     <!-- 实时进度条（下载/分析/导出） -->
     <div id="taskBanner" class="task-banner hidden" role="status" aria-live="polite">

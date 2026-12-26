@@ -7,9 +7,11 @@ services:
     envVars:
       - key: HOST
         value: 0.0.0.0
+      - key: DEMO_MODE
+        value: "true"
       - key: MAX_PROJECTS
-        value: "8"
+        value: "6"
       - key: MAX_UPLOAD_MB
-        value: "300"
+        value: "80"
       - key: MAX_CONCURRENT_TASKS
         value: "2"
