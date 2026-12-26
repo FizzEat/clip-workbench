@@ -1,0 +1,14 @@
+services:
+  clip-workbench:
+    build: .
+    container_name: clip-workbench
+    restart: unless-stopped
+    ports:
+      - "3890:3890"
+    environment:
+      - HOST=0.0.0.0
+      - PORT=3890
+      - MAX_PROJECTS=20
+      - MAX_UPLOAD_MB=500
+    volumes:
+      - ./data:/app/data

@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>剪刻工作台 · 1 分钟精彩高光剪辑</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 顶部工作栏 -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">剪刻工作台</span>
+      </div>
+
+      <form id="urlImportForm" class="url-bar">
+        <input
+          id="videoUrlInput"
+          type="url"
+          placeholder="粘贴视频链接（B站、YouTube、Vimeo 或直链 MP4）..."
+          autocomplete="off"
+          required
+        />
+        <button type="submit" class="btn btn-primary" id="importUrlBtn">导入并分析</button>
+      </form>
+
+      <div class="topbar-actions">
+        <label class="btn btn-ghost" for="localFileInput" title="导入本地视频文件">
+          本地视频
+          <input id="localFileInput" type="file" accept="video/*" hidden />
+        </label>
+        <button type="button" class="btn btn-ghost" id="demoBtn" title="生成 2分30秒 多高潮演示视频">
+          演示素材
+        </button>
+        <div class="project-switcher">
+          <select id="projectSelect" aria-label="切换历史项目">
+            <option value="">历史项目 (0)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="topbar-summary">
+        <div class="duration-pill" id="durationPill" title="已选片段总时长 / 目标 60 秒">
+          <span class="duration-dot"></span>
+          <span class="mono" id="totalDurationText">00.0s / 60s</span>
+        </div>
+        <button type="button" class="btn btn-accent" id="topExportBtn" disabled>
+          导出成片
+        </button>
+      </div>
+    </header>
+
+    <!-- 实时进度条（下载/分析/导出） -->
+    <div id="taskBanner" class="task-banner hidden" role="status" aria-live="polite">
+      <div class="task-banner-inner">
+        <span class="task-spinner"></span>
+        <span id="taskMessage" class="task-message">正在处理...</span>
+        <span id="taskPercent" class="mono task-percent">0%</span>
+      </div>
+      <div class="task-progress-track">
+        <div id="taskProgressBar" class="task-progress-fill" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <!-- 主工作区 -->
+    <main class="workspace">
+      <!-- 左侧：视频监视器与播放控制 -->
+      <section class="monitor-pane">
+        <div class="stage" id="videoStage">
+          <video id="videoPlayer" playsinline preload="metadata" class="hidden"></video>
+
+          <!-- 空状态引导 -->
+          <div id="emptyState" class="empty-state">
+            <div class="empty-badge">本地 FFmpeg + 高光引擎</div>
+            <h1>粘贴视频链接，自动挑出 1 分钟精彩部分</h1>
+            <p>
+              导入后自动分析音频能量与画面动态，一键生成「连续 60 秒」或「多段高光拼接」方案，
+              支持在波形时间轴上自由拖拽微调并导出 MP4。
+            </p>
+            <div class="empty-actions">
+              <button type="button" class="btn btn-accent" id="emptyDemoBtn">
+                一键生成演示素材体验
+              </button>
+              <label class="btn btn-subtle" for="localFileInput">
+                选择本地视频文件
+              </label>
+            </div>
+            <div class="empty-hints">
+              <span>Space 播放/暂停</span>
+              <span>I / O 设入点与出点</span>
+              <span>A 添加当前选区</span>
+              <span>拖拽时间轴片段边缘微调</span>
+            </div>
+          </div>
+
+          <!-- 合集预览提示角标 -->
+          <div id="previewModeBadge" class="preview-badge hidden">
+            合集预览中 · <span id="previewClipLabel">片段 1</span>
+          </div>
+        </div>
+
+        <!-- 监视器控制栏 -->
+        <div class="transport-bar">
+          <div class="transport-left">
+            <button type="button" class="icon-btn" id="stepBackBtn" title="后退 2 秒 (←)" disabled>-2s</button>
+            <button type="button" class="icon-btn icon-btn-play" id="playPauseBtn" title="播放 / 暂停 (Space)" disabled>
+              ▶
+            </button>
+            <button type="button" class="icon-btn" id="stepFwdBtn" title="前进 2 秒 (→)" disabled>+2s</button>
+
+            <div class="timecode-readout mono">
+              <span id="currentTimeText">00:00.0</span>
+              <span class="sep">/</span>
+              <span id="videoDurationText">00:00.0</span>
+            </div>
+          </div>
+
+          <div class="transport-center">
+            <div class="segmented" role="group" aria-label="播放模式">
+              <button type="button" class="seg-btn active" data-play-mode="source" id="modeSourceBtn">
+                原片浏览
+              </button>
+              <button type="button" class="seg-btn" data-play-mode="reel" id="modeReelBtn">
+                仅播已选合集
+              </button>
+            </div>
+          </div>
+
+          <div class="transport-right">
+            <button type="button" class="btn btn-subtle btn-sm" id="markInBtn" title="将当前时间设为入点 (I)" disabled>
+              设入点 I
+            </button>
+            <button type="button" class="btn btn-subtle btn-sm" id="markOutBtn" title="将当前时间设为出点 (O)" disabled>
+              设出点 O
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" id="addRangeBtn" title="将当前区间或 15s 片段加入轨道 (A)" disabled>
+              + 加片段
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右侧：编排列表、高光推荐与导出控制 -->
+      <aside class="inspector-pane">
+        <div class="inspector-tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="clips" role="tab">
+            剪辑轨 <span class="tab-count mono" id="clipsCountBadge">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="highlights" role="tab">
+            高光推荐 <span class="tab-count mono" id="highlightsCountBadge">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="exports" role="tab">
+            成片 <span class="tab-count mono" id="exportsCountBadge">0</span>
+          </button>
+        </div>
+
+        <!-- Tab 1: 已选剪辑轨 -->
+        <div class="tab-panel active" id="tab-clips">
+          <div class="preset-strip">
+            <button type="button" class="chip-btn" id="applyMultiBtn" disabled title="自动挑出多段高潮拼接满 1 分钟">
+              多段高光 60s
+            </button>
+            <button type="button" class="chip-btn" id="applySingleBtn" disabled title="自动定位连续 60 秒最高能区间">
+              连续黄金 60s
+            </button>
+            <button type="button" class="chip-btn" id="fit60Btn" disabled title="按比例微调当前片段，精准凑满 60 秒">
+              对齐 60s
+            </button>
+            <button type="button" class="chip-btn chip-danger" id="clearClipsBtn" disabled title="清空轨道">
+              清空
+            </button>
+          </div>
+
+          <div class="clip-list" id="clipList">
+            <div class="list-empty">导入视频后，这里会自动填入推荐的 1 分钟精彩片段。</div>
+          </div>
+
+          <!-- 导出面板 -->
+          <div class="export-dock">
+            <div class="export-row">
+              <label class="field-inline">
+                <span>画质</span>
+                <select id="exportQuality">
+                  <option value="standard" selected>1080p 标准</option>
+                  <option value="high">原画高码</option>
+                  <option value="compact">720p 轻量</option>
+                </select>
+              </label>
+              <label class="field-inline">
+                <span>段间衔接</span>
+                <select id="exportTransition">
+                  <option value="fade" selected>柔和过渡 (0.25s)</option>
+                  <option value="cut">干脆硬切</option>
+                </select>
+              </label>
+            </div>
+            <button type="button" class="btn btn-accent btn-block" id="exportBtn" disabled>
+              拼接并导出 1 分钟 MP4
+            </button>
+          </div>
+        </div>
+
+        <!-- Tab 2: 算法高光推荐榜 -->
+        <div class="tab-panel" id="tab-highlights">
+          <div class="panel-note">
+            基于音频能量、突发增幅与画面转场密度自动识别。点击试看或直接加入剪辑轨。
+          </div>
+          <div class="highlight-list" id="highlightList">
+            <div class="list-empty">暂无高光分析结果。</div>
+          </div>
+        </div>
+
+        <!-- Tab 3: 成片导出记录 -->
+        <div class="tab-panel" id="tab-exports">
+          <div class="export-preview-box hidden" id="exportPreviewBox">
+            <div class="export-preview-head">
+              <span id="exportPreviewTitle">最新成片预览</span>
+              <a id="exportDownloadLink" class="btn btn-accent btn-sm" href="#" download>下载 MP4</a>
+            </div>
+            <video id="exportPreviewVideo" controls playsinline></video>
+          </div>
+          <div class="export-history-list" id="exportHistoryList">
+            <div class="list-empty">导出后的 1 分钟成片会显示在这里，支持直接回放与下载。</div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- 底部：高精度波形与高光热力时间轴 -->
+    <section class="timeline-pane">
+      <div class="timeline-toolbar">
+        <div class="timeline-meta">
+          <span class="project-title" id="projectTitleText">未加载视频</span>
+          <span class="meta-pill mono hidden" id="projectMetaText"></span>
+        </div>
+
+        <div class="timeline-legend">
+          <span class="legend-item"><i class="dot dot-heat"></i>高光热度</span>
+          <span class="legend-item"><i class="dot dot-wave"></i>音频波形</span>
+          <span class="legend-item"><i class="dot dot-clip"></i>已选片段（可拖左右边缘修剪）</span>
+        </div>
+
+        <div class="timeline-zoom">
+          <span class="zoom-label">缩放</span>
+          <input id="zoomSlider" type="range" min="1" max="5" step="0.25" value="1" disabled />
+          <span id="zoomValue" class="mono zoom-value">1.0x</span>
+        </div>
+      </div>
+
+      <div class="timeline-scroll" id="timelineScroll">
+        <canvas id="timelineCanvas"></canvas>
+      </div>
+    </section>
+  </div>
+
+  <!-- 轻量 Toast 提示 -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

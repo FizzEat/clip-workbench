@@ -1,0 +1,9 @@
+{
+  "name": "clip-workbench",
+  "version": "1.0.0",
+  "description": "本地视频智能高光剪辑工作台：粘贴视频链接，自动分析 1 分钟精彩片段，支持多段高光拼接与时间轴精剪导出。",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js"
+  }
+}

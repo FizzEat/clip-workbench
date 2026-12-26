@@ -1,0 +1,7 @@
+node_modules/
+.DS_Store
+*.log
+data/projects/*
+data/exports/*
+!data/projects/.gitkeep
+!data/exports/.gitkeep
