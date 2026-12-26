@@ -1,5 +1,7 @@
 # 剪刻工作台 · Clip Workbench
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/FizzEat/clip-workbench)
+
 一个开箱即用、零第三方 npm 依赖的开源视频高光剪辑工作台。  
 粘贴视频链接或上传本地视频，自动分析音频能量与画面转场，一键挑出 **1 分钟精彩部分**（支持单段黄金 60 秒与多段高光拼接），并在波形时间轴上自由拖拽微调、导出 MP4。
 
