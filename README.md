@@ -3,6 +3,9 @@
 > 粘贴视频链接或上传本地视频，自动分析音频能量与画面动态，一键挑出 **1 分钟精彩高光**（支持多段高光拼接与波形时间轴精剪）。  
 > **零付费 AI Key · 零第三方 npm 依赖 · 本地满血运行 · MIT 开源**
 
+**在线体验站（点开即用）**：https://clip-workbench.onrender.com  
+*(公网体验站采用免费容器托管，首次唤醒约需 30 秒；重度剪辑推荐下方 30 秒本地满血部署)*
+
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/FizzEat/clip-workbench)
 
 ![剪刻工作台界面预览](./docs/preview.png)
