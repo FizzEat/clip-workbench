@@ -143,24 +143,38 @@ export async function downloadVideoFromUrl(url, outDir, onProgress = () => {}) {
     url,
   ];
 
-  await runCommand('yt-dlp', args, {
-    onStdoutLine: (line) => {
-      const m = line.match(/\[download\]\s+(\d+(?:\.\d+)?)%(?:\s+of\s+~\S+|\s+of\s+\S+)?(?:\s+at\s+(\S+))?/);
-      if (m) {
-        const dlPct = parseFloat(m[1]);
-        const speed = m[2] ? ` (${m[2]})` : '';
-        // 下载占总导入进度的 12% ~ 72%
-        const overall = Math.min(72, Math.round(12 + dlPct * 0.6));
-        onProgress({
-          stage: 'downloading',
-          percent: overall,
-          message: `正在下载视频 ${dlPct.toFixed(1)}%${speed}`,
-        });
-      } else if (line.includes('[Merger]')) {
-        onProgress({ stage: 'merging', percent: 75, message: '正在封装音视频为标准 MP4...' });
-      }
-    },
-  });
+  try {
+    await runCommand('yt-dlp', args, {
+      onStdoutLine: (line) => {
+        const m = line.match(/\[download\]\s+(\d+(?:\.\d+)?)%(?:\s+of\s+~\S+|\s+of\s+\S+)?(?:\s+at\s+(\S+))?/);
+        if (m) {
+          const dlPct = parseFloat(m[1]);
+          const speed = m[2] ? ` (${m[2]})` : '';
+          // 下载占总导入进度的 12% ~ 72%
+          const overall = Math.min(72, Math.round(12 + dlPct * 0.6));
+          onProgress({
+            stage: 'downloading',
+            percent: overall,
+            message: `正在下载视频 ${dlPct.toFixed(1)}%${speed}`,
+          });
+        } else if (line.includes('[Merger]')) {
+          onProgress({ stage: 'merging', percent: 75, message: '正在封装音视频为标准 MP4...' });
+        }
+      },
+    });
+  } catch (err) {
+    const raw = String(err.message || '');
+    if (/impersonat|403|forbidden|blocked|cloudflare/i.test(raw)) {
+      throw new Error('该网站启用了反爬或机房 IP 拦截，当前服务器无法直接抓取。建议点击顶部「本地视频」上传文件，或在本地部署满血版使用本机网络。');
+    }
+    if (/sign in|login|cookies|bot/i.test(raw)) {
+      throw new Error('该链接需要登录校验或触发了人机验证，公网服务器无法直接下载。请改用「本地视频」上传或本地部署使用。');
+    }
+    if (/unsupported url/i.test(raw)) {
+      throw new Error('暂不支持解析此链接格式，请确认输入的是具体视频播放页或 MP4 直链。');
+    }
+    throw new Error(`视频链接抓取失败：${raw.split('\n')[0]}`);
+  }
 
   // 定位下载后的视频文件
   const files = fs.readdirSync(outDir).filter((f) => f.startsWith('source.') && !f.endsWith('.part'));
